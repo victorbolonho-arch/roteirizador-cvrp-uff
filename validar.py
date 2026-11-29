@@ -341,6 +341,19 @@ def testar_app():
            and "resultado" not in at.session_state,
            "'Novo roteiro' volta à tela inicial e apaga o cálculo")
 
+    [b for b in at.sidebar.button if "Bob's" in b.label][0].click().run()
+    locais = at.session_state.locais
+    checar(not at.exception and len(locais) == 41 and all(l.ok and l.fonte == "planilha" for l in locais),
+           "case Bob's: 1 CD + 40 lojas já com coordenadas, sem geocodificar")
+    checar(all(-23.0 < l.lat < -22.5 and -43.3 < l.lon < -42.6 for l in locais),
+           "case Bob's: todas as lojas no Leste Fluminense ou no Rio")
+    [b for b in at.button if "Confirmar pontos" in b.label][0].click().run()
+    checar(not at.exception and int(at.session_state.frota["Quantidade"].sum()) == 6,
+           "case Bob's: a etapa 2 abre com a frota sugerida (6 caminhões refrigerados)")
+    [b for b in at.button if "Calcular rotas" in b.label][0].click().run()
+    checar(not at.exception and any("ótima" in s.value.lower() for s in at.success),
+           f"case Bob's: 40 lojas com ótimo provado ({at.metric[0].value})")
+
 
 def main() -> int:
     random.seed(0)

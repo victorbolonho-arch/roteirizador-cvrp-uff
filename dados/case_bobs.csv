@@ -1,0 +1,42 @@
+Endereço,Demanda,Depósito,Atendimento (min),Latitude,Longitude,Formato
+"CD (hipotético) — Rua Doutor March, Barreto, Niterói",0,True,0,-22.8602365,-43.097802,Centro de distribuição
+"Quiosque Niterói Plaza Shopping — Rua Quinze de Novembro, 8, Centro, Niterói",10,False,10,-22.8959818,-43.1240936,Quiosque
+"Niterói Plaza Shopping (praça de alimentação) — Rua Quinze de Novembro, 8, Centro, Niterói",35,False,20,-22.8957156,-43.1242818,Food Court
+"Shopping São Gonçalo (praça de alimentação) — Avenida São Gonçalo, 100, Boa Vista, São Gonçalo",35,False,20,-22.8143389,-43.0704739,Food Court
+"Quiosque Shopping São Gonçalo I — Avenida São Gonçalo, 100, Boa Vista, São Gonçalo",10,False,10,-22.8143389,-43.0704739,Quiosque
+"Quiosque Shopping São Gonçalo II — Avenida São Gonçalo, 100, Boa Vista, São Gonçalo",10,False,10,-22.8143389,-43.0704739,Quiosque
+"Posto Shell São Gonçalo — Rua Magalhães Basto, s/n, Boa Vista, São Gonçalo",20,False,10,-22.8141186,-43.074241,Store In Store
+"Itaboraí Plaza Shopping — Rodovia BR-101, km 295, Itaboraí",35,False,20,-22.7689017,-42.9178843,Food Court
+"Drive-thru Posto BR-101 Rio Bonito — Avenida João Caetano, Rio Bonito",50,False,20,-22.7150434,-42.6433153,Drive Thru
+"Bob's Shakes Guapimirim — Avenida Dedo de Deus, 39, Paiol, Guapimirim",10,False,10,-22.521604,-42.979449,Bob's Shakes
+"Quiosque Bay Market — Avenida Visconde do Rio Branco, 360, Centro, Niterói",10,False,10,-22.8921474,-43.1238244,Quiosque
+"Bay Market (praça de alimentação) — Avenida Visconde do Rio Branco, 360, Centro, Niterói",35,False,20,-22.8921474,-43.1238244,Food Court
+"Quiosque Terminal João Goulart — Avenida Visconde do Rio Branco, s/n, Centro, Niterói",10,False,10,-22.8897705,-43.1242902,Quiosque
+"Shopping Pátio Alcântara (praça de alimentação) — Praça Carlos Gianelli, s/n, Alcântara, São Gonçalo",35,False,20,-22.8201368,-43.0032741,Food Court
+"Quiosque Bob's Shakes Pátio Alcântara — Praça Carlos Gianelli, s/n, Alcântara, São Gonçalo",10,False,10,-22.8201402,-43.0029958,Quiosque
+"Partage Shopping São Gonçalo (praça de alimentação) — Avenida Presidente Kennedy, 425, Estrela do Norte, São Gonçalo",35,False,20,-22.8220013,-43.0445102,Food Court
+"Quiosque Partage Shopping São Gonçalo — Avenida Presidente Kennedy, 425, Estrela do Norte, São Gonçalo",10,False,10,-22.8220013,-43.0445102,Quiosque
+"Bob's Magé — Praça Getúlio Vargas, 5, Centro, Magé",40,False,20,-22.6566022,-43.0398345,In Line
+"Bob's Largo da Carioca — Avenida Rio Branco, 156, Centro, Rio de Janeiro",40,False,20,-22.9069881,-43.1769583,In Line
+"Bob's Rua Uruguaiana — Rua Uruguaiana, 106, Centro, Rio de Janeiro",40,False,20,-22.9041156,-43.180123,In Line
+"Quiosque Central do Brasil (SuperVia) — Praça Cristiano Ottoni, 110, Centro, Rio de Janeiro",10,False,10,-22.903392,-43.190526,Quiosque
+"Quiosque Metrô Central — Praça Cristiano Ottoni, s/n, Centro, Rio de Janeiro",10,False,10,-22.9038053,-43.1905648,Quiosque
+"Rodoviária Novo Rio (praça de alimentação) — Avenida Francisco Bicalho, 1, Santo Cristo, Rio de Janeiro",35,False,20,-22.8984875,-43.2094169,Food Court
+"Quiosque Rodoviária Novo Rio — Avenida Francisco Bicalho, 1, Santo Cristo, Rio de Janeiro",10,False,10,-22.9038853,-43.2095635,Quiosque
+"Bob's Praia de Botafogo — Praia de Botafogo, 360, Botafogo, Rio de Janeiro",40,False,20,-22.9464336,-43.1825948,In Line
+"Posto Shell Iate — Avenida Repórter Nestor Moreira, 41, Botafogo, Rio de Janeiro",20,False,10,-22.9494203,-43.1796204,Store In Store
+"Quiosque Shopping Rio Sul I — Avenida Lauro Sodré, 2, Botafogo, Rio de Janeiro",10,False,10,-22.9542466,-43.1785328,Quiosque
+"Bob's Voluntários da Pátria — Rua Voluntários da Pátria, 173, Botafogo, Rio de Janeiro",40,False,20,-22.9513248,-43.1831234,In Line
+"Quiosque Shopping Rio Sul II — Rua Lauro Müller, 116, Botafogo, Rio de Janeiro",10,False,10,-22.9562406,-43.1778858,Quiosque
+"Bob's Shakes São Luiz Gonzaga — Rua São Luiz Gonzaga, 132, São Cristóvão, Rio de Janeiro",10,False,10,-22.9002234,-43.2304079,Bob's Shakes
+"Bob's Real Grandeza — Rua Real Grandeza, 139, Botafogo, Rio de Janeiro",40,False,20,-22.954027,-43.1928,In Line
+"Bob's Shakes Maracanã — Rua Visconde de Niterói, s/n, Maracanã, Rio de Janeiro",10,False,10,-22.9095193,-43.2333653,Bob's Shakes
+"Bob's Figueiredo Magalhães — Rua Figueiredo de Magalhães, 219, Copacabana, Rio de Janeiro",40,False,20,-22.9702127,-43.185999,In Line
+"Bob's General Roca — Rua General Roca, 891, Tijuca, Rio de Janeiro",40,False,20,-22.9239051,-43.234577,In Line
+"Shopping Tijuca (praça de alimentação) — Avenida Maracanã, 987, Tijuca, Rio de Janeiro",35,False,20,-22.9225473,-43.2358798,Food Court
+"Quiosque Shopping Tijuca — Avenida Maracanã, 987, Tijuca, Rio de Janeiro",10,False,10,-22.9225473,-43.2358798,Quiosque
+"Drive-thru Posto Ramos — Rua Barreiros, 432, Ramos, Rio de Janeiro",50,False,20,-22.8523595,-43.2544361,Drive Thru
+"Posto Shell Fonte da Saudade — Avenida Epitácio Pessoa, 4630, Lagoa, Rio de Janeiro",20,False,10,-22.9669665,-43.2034481,Store In Store
+"Aeroporto do Galeão (Tom Jobim) — Avenida Vinte de Janeiro, s/n, Galeão, Rio de Janeiro",35,False,20,-22.805265,-43.2566293,Food Court
+"Bob's Delfim Carlos — Rua Delfim Carlos, 350, Olaria, Rio de Janeiro",40,False,20,-22.8496368,-43.2714983,In Line
+"Shopping Nova América (praça de alimentação) — Avenida Pastor Martin Luther King Júnior, 126, Del Castilho, Rio de Janeiro",35,False,20,-22.8797732,-43.2701583,Food Court

@@ -20,7 +20,7 @@ Etapa 3  GRASP + VRPSolverEasy  →  rotas no mapa, ordem de visita, Excel, JSON
 
 | | Exemplo da disciplina | Este trabalho |
 |---|---|---|
-| Entrada dos pontos | tabela | tabela **ou** planilha CSV/Excel, com exemplo pronto |
+| Entrada dos pontos | tabela | tabela **ou** planilha CSV/Excel (com ou sem latitude/longitude), exemplo pronto e **case real com 40 lojas Bob's** |
 | Geocodificação | automática | automática **com conferência no mapa e correção manual** das coordenadas; serviço de reserva |
 | Distâncias | — | **pelas ruas** (OSRM), em km e minutos, **assimétricas** (mão única) |
 | Objetivo | distância | **menor distância (CVRP clássico)**, padrão, ou, como extensão, **menor custo em R$** |
@@ -52,6 +52,31 @@ Etapa 3  GRASP + VRPSolverEasy  →  rotas no mapa, ordem de visita, Excel, JSON
 Os botões no topo de cada tela (e as etapas na barra lateral) voltam às etapas
 anteriores sem perder o que foi preenchido; **🏠 Novo roteiro** apaga tudo e
 volta à tela inicial.
+
+### Case real: abastecimento das lojas Bob's
+
+O botão **🍔 Case real: Bob's (40 lojas)** carrega um caso de logística com
+lojas de verdade: um distribuidor em Niterói abastece as **40 lojas Bob's**
+mais próximas — as 17 do Leste Fluminense (Niterói, São Gonçalo, Itaboraí,
+Magé, Guapimirim, Rio Bonito) e as 23 do Rio mais perto da Ponte (Centro, Zona
+Sul, Tijuca, Leopoldina, Galeão).
+
+- **Reais**: as lojas, os endereços e as coordenadas, tirados da página
+  *Onde tem Bob's* do site oficial (bobs.com.br, nov/2026). Como as
+  coordenadas vêm da própria rede, o mapa abre na hora, sem geocodificar.
+- **Hipotéticos**: o centro de distribuição (Rua Doutor March, Barreto,
+  Niterói, junto ao acesso à Ponte e à BR-101), a demanda (caixas por entrega,
+  pelo formato da loja: rua 40, drive-thru 50, praça de alimentação 35, loja
+  em posto 20, quiosque 10) e o tempo de descarga (20 min nas lojas, 10 nos
+  quiosques).
+- **Frota sugerida**: 6 caminhões refrigerados de 250 caixas, das 06:00 às 16:00.
+
+Resultado: **5 rotas, 412,0 km, ótimo provado pelo VRPSolverEasy em cerca de
+7 s** (o GRASP sozinho dá 414,8 km). Escolhemos o Bob's porque é a rede que
+publica a lista de lojas com coordenadas; o localizador do McDonald's bloqueia
+acesso automatizado, e o OpenStreetMap tem só 17 McDonald's na região. Para
+incluir outro case basta um CSV no formato de `dados/case_bobs.csv` (com as
+colunas Latitude e Longitude) e uma entrada em `CASES`, no `app.py`.
 
 ---
 
@@ -242,7 +267,9 @@ dependências do sistema), o app também continua funcionando com o GRASP.
 5. **Frota insuficiente**: o GRASP aponta os clientes sem veículo e mantém
    viável o que atendeu.
 6. **Interface**: o exemplo de Niterói percorre as três etapas sem erro e
-   termina com solução ótima provada, nos dois objetivos.
+   termina com solução ótima provada, nos dois objetivos; o case Bob's abre
+   as 40 lojas sem geocodificar, já com a frota sugerida, e também termina
+   com o ótimo provado.
 7. **CVRPLIB**: em P-n16-k8, E-n22-k4 e A-n32-k5 (distâncias com o
    arredondamento `nint` da CVRPLIB), o VRPSolverEasy prova o **ótimo
    publicado** — 450, 375 e 784 — em cerca de 1 s cada.
@@ -277,4 +304,5 @@ dependências do sistema), o app também continua funcionando com o GRASP.
 - Pessoa, Sadykov, Uchoa e Vanderbeck (2020), *A generic exact solver for
   vehicle routing and related problems*, Mathematical Programming 183
 - Nominatim — <https://nominatim.org> · OSRM — <https://project-osrm.org>
+- Lojas do case Bob's — <https://www.bobs.com.br/onde-tem-bobs>
 - Feo e Resende (1995), *Greedy randomized adaptive search procedures*

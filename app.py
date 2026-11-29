@@ -29,6 +29,35 @@ from modelo import HORIZONTE, Problema, TipoVeiculo, avaliar_rota, melhor_soluca
 PASTA = Path(__file__).parent
 EXEMPLO = PASTA / "dados" / "exemplo_niteroi.csv"
 
+# Cases reais: lojas de verdade de uma rede, com as coordenadas publicadas pela
+# própria rede (dispensam a geocodificação) e uma frota coerente com o caso.
+# Para incluir outro case, basta um CSV no mesmo formato e uma entrada aqui.
+CASES = {
+    "bobs": {
+        "botao": "🍔 Case real: Bob's (40 lojas)",
+        "arquivo": PASTA / "dados" / "case_bobs.csv",
+        "frota": {"Tipo": "Caminhão refrigerado", "Capacidade": 250, "Quantidade": 6,
+                  "Custo fixo (R$)": 150.0, "Custo por km (R$)": 2.00,
+                  "Custo por hora (R$)": 35.0, "Início da jornada": "06:00",
+                  "Fim da jornada": "16:00"},
+        "descricao": """
+**Case real — abastecimento das lojas Bob's no Leste Fluminense e no Rio.**
+Um distribuidor em Niterói entrega insumos (congelados, pães, embalagens) às
+**40 lojas Bob's** mais próximas: as 17 de Niterói, São Gonçalo, Itaboraí, Magé,
+Guapimirim e Rio Bonito, e as 23 do Rio mais perto da Ponte (Centro, Zona Sul,
+Tijuca, Leopoldina e Galeão).
+
+- **Lojas e coordenadas**: reais, da página *Onde tem Bob's* do site oficial
+  (bobs.com.br, consultada em nov/2026) — por isso não precisam ser geocodificadas.
+- **Hipotéticos** (não são dados da rede): o centro de distribuição no Barreto,
+  a demanda de cada loja (caixas, pelo formato: loja de rua 40, drive-thru 50,
+  praça de alimentação 35, loja em posto 20, quiosque 10) e o tempo de descarga
+  (20 min nas lojas, 10 min nos quiosques).
+- **Frota sugerida**: 6 caminhões refrigerados de 250 caixas, das 06:00 às 16:00.
+""",
+    },
+}
+
 COLUNAS_PONTOS = ["Endereço", "Demanda", "Depósito", "Atendimento (min)"]
 COLUNAS_FROTA = ["Tipo", "Capacidade", "Quantidade", "Custo fixo (R$)", "Custo por km (R$)",
                  "Custo por hora (R$)", "Depósito", "Início da jornada", "Fim da jornada"]
@@ -79,8 +108,20 @@ def tabela_vazia() -> pd.DataFrame:
                           "Atendimento (min)": 0}])
 
 
-def ler_planilha(arquivo) -> pd.DataFrame:
-    """Lê CSV/Excel e encaixa as colunas, tolerando nomes aproximados."""
+def coordenadas_da_planilha(df: pd.DataFrame) -> dict[str, tuple[float, float]]:
+    """Endereço -> (lat, lon) das linhas que já trazem coordenadas: essas pulam a
+    geocodificação (são mais exatas que buscar o endereço)."""
+    if not {"Latitude", "Longitude"} <= set(df.columns):
+        return {}
+    numero = lambda s: pd.to_numeric(s.astype(str).str.replace(",", "."), errors="coerce")
+    return {str(e).strip(): (float(la), float(lo))
+            for e, la, lo in zip(df["Endereço"], numero(df["Latitude"]), numero(df["Longitude"]))
+            if pd.notna(la) and pd.notna(lo)}
+
+
+def ler_planilha(arquivo) -> tuple[pd.DataFrame, dict[str, tuple[float, float]]]:
+    """Lê CSV/Excel e encaixa as colunas, tolerando nomes aproximados. Devolve os
+    pontos e as coordenadas que a planilha já informar (colunas Latitude/Longitude)."""
     if arquivo.name.lower().endswith((".xlsx", ".xls")):
         df = pd.read_excel(arquivo)
     else:
@@ -91,7 +132,9 @@ def ler_planilha(arquivo) -> pd.DataFrame:
     apelidos = {"endereço": "Endereço", "endereco": "Endereço", "address": "Endereço",
                 "demanda": "Demanda", "demand": "Demanda", "depósito": "Depósito",
                 "deposito": "Depósito", "atendimento": "Atendimento (min)",
-                "atendimento (min)": "Atendimento (min)"}
+                "atendimento (min)": "Atendimento (min)", "latitude": "Latitude",
+                "lat": "Latitude", "longitude": "Longitude", "lon": "Longitude",
+                "lng": "Longitude"}
     df = df.rename(columns={c: apelidos.get(str(c).strip().lower(), c) for c in df.columns})
     if "Endereço" not in df.columns:
         raise ValueError("a planilha precisa de uma coluna 'Endereço'")
@@ -100,7 +143,7 @@ def ler_planilha(arquivo) -> pd.DataFrame:
             df[coluna] = padrao
     df["Depósito"] = df["Depósito"].astype(str).str.strip().str.lower().isin(
         ["true", "1", "sim", "s", "x", "verdadeiro"])
-    return df[COLUNAS_PONTOS]
+    return df[COLUNAS_PONTOS], coordenadas_da_planilha(df)
 
 
 def frota_padrao(depositos: list[str]) -> pd.DataFrame:
@@ -165,14 +208,42 @@ def cidade_em_uso() -> str:
     return "" if st.session_state.cidade == SEM_CIDADE else st.session_state.cidade
 
 
-def carregar_exemplo():
-    st.session_state.pontos = pd.read_csv(EXEMPLO)
+def novos_pontos(pontos: pd.DataFrame, coordenadas: dict | None = None):
+    """Troca a tabela de pontos e descarta tudo o que foi calculado com a anterior."""
+    st.session_state.pontos = pontos
+    st.session_state.coords_conhecidas = coordenadas or {}
     st.session_state.versao_tabela += 1
-    for chave in ("locais", "matriz", "frota", "resultado"):
+    for chave in ("locais", "matriz", "frota", "editor_frota", "resultado", "case"):
         st.session_state.pop(chave, None)
+    ir(1)
+
+
+def carregar_exemplo():
+    novos_pontos(pd.read_csv(EXEMPLO))
     # Os endereços do exemplo não dizem a cidade: dependem de Niterói como padrão.
     st.session_state.cidade = st.session_state.cidade_escolha = "Niterói, RJ"
-    ir(1)
+
+
+def carregar_case(nome: str):
+    """Carrega as lojas do case já com as coordenadas (o mapa abre na hora) e a frota."""
+    case = CASES[nome]
+    tabela = pd.read_csv(case["arquivo"])
+    pontos, coordenadas = tabela[COLUNAS_PONTOS], coordenadas_da_planilha(tabela)
+    novos_pontos(pontos, coordenadas)
+    st.session_state.case = nome
+    st.session_state.locais = [local_conhecido(e) for e in pontos["Endereço"]]
+    deposito = pontos.loc[pontos["Depósito"], "Endereço"].iloc[0]
+    st.session_state.frota = pd.DataFrame([{**case["frota"], "Depósito": deposito}])[COLUNAS_FROTA]
+    # Os endereços do case já dizem a cidade.
+    st.session_state.cidade = st.session_state.cidade_escolha = SEM_CIDADE
+
+
+def local_conhecido(endereco: str) -> geo.Local | None:
+    """O ponto com as coordenadas que vieram na planilha, ou None se não vieram."""
+    coordenadas = st.session_state.get("coords_conhecidas", {}).get(endereco)
+    if coordenadas is None:
+        return None
+    return geo.Local(endereco, *coordenadas, "coordenadas informadas na planilha", "planilha")
 
 
 def recomecar():
@@ -240,7 +311,13 @@ with st.sidebar:
         help="Pelas ruas usa o traçado real e as mãos de direção. A linha reta é só "
              "uma aproximação para quando não houver internet.")
 
-    st.button("📍 Carregar exemplo de Niterói", on_click=carregar_exemplo, width="stretch")
+    st.markdown("**Exemplos prontos**")
+    st.button("📍 Carregar exemplo de Niterói", on_click=carregar_exemplo, width="stretch",
+              help="18 clientes fictícios em Niterói, para conhecer o app.")
+    for chave, case in CASES.items():
+        st.button(case["botao"], on_click=carregar_case, args=(chave,), width="stretch",
+                  key=f"case_{chave}",
+                  help="Lojas reais da rede, já com as coordenadas e uma frota sugerida.")
 
     st.button("🏠 Novo roteiro (recomeçar)", on_click=recomecar, width="stretch")
 
@@ -263,18 +340,28 @@ def etapa_pontos():
     st.write("Informe o depósito e os clientes pelo endereço. Marque **Depósito** em ao "
              "menos um ponto.")
 
+    if "case" in st.session_state:
+        st.info(CASES[st.session_state.case]["descricao"], icon="🍔")
+    elif not st.session_state.pontos["Endereço"].fillna("").astype(str).str.strip().any():
+        st.caption("Sem dados à mão? Comece por um exemplo pronto:")
+        atalhos = st.columns(len(CASES) + 2)
+        atalhos[0].button("📍 Exemplo de Niterói", on_click=carregar_exemplo, width="stretch",
+                          key="atalho_exemplo")
+        for coluna, (chave, case) in zip(atalhos[1:], CASES.items()):
+            coluna.button(case["botao"], on_click=carregar_case, args=(chave,),
+                          width="stretch", key=f"atalho_case_{chave}")
+
     aba_digitar, aba_importar = st.tabs(["✏️ Digitar", "📄 Importar planilha"])
 
     with aba_importar:
         st.caption("CSV ou Excel com a coluna **Endereço** e, opcionalmente, Demanda, "
-                   "Depósito, Atendimento (min).")
+                   "Depósito, Atendimento (min). Se a planilha tiver **Latitude** e "
+                   "**Longitude**, esses pontos não precisam ser geocodificados.")
         arquivo = st.file_uploader("Planilha de pontos", type=["csv", "xlsx", "xls"],
                                    label_visibility="collapsed")
         if arquivo is not None and st.button("Usar esta planilha"):
             try:
-                st.session_state.pontos = ler_planilha(arquivo)
-                st.session_state.versao_tabela += 1
-                st.session_state.pop("locais", None)
+                novos_pontos(*ler_planilha(arquivo))
                 st.rerun()
             except Exception as erro:
                 st.error(f"Não consegui ler a planilha: {erro}")
@@ -314,7 +401,7 @@ def etapa_pontos():
         locais = []
         for k, endereco in enumerate(pontos["Endereço"]):
             barra.progress((k + 1) / len(pontos), text=f"Geocodificando {endereco}")
-            locais.append(geo.geocodificar(endereco, cidade_em_uso()))
+            locais.append(local_conhecido(endereco) or geo.geocodificar(endereco, cidade_em_uso()))
         barra.empty()
         st.session_state.locais = locais
         st.session_state.pop("matriz", None)
