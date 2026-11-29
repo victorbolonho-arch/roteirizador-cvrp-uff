@@ -3,7 +3,7 @@ Roteirizador CVRP — trabalho final de Tópicos Especiais (UFF).
 Victor Balieiro e Fabiano Lucas.
 
     Etapa 1  pontos: endereços -> coordenadas -> matriz de distâncias pelas ruas
-    Etapa 2  frota: tipos de veículo, quantidades, custos, depósitos, jornada
+    Etapa 2  frota: tipos de veículo, quantidades, custos, depósitos
     Etapa 3  rotas: GRASP + VRPSolverEasy, mapa, plano de visitas, exportação
 
 Rodar:  streamlit run app.py
@@ -24,7 +24,7 @@ import geo
 import heuristica
 import mapa
 import solver
-from modelo import HORIZONTE, Problema, TipoVeiculo, avaliar_rota, melhor_solucao, verificar
+from modelo import HORIZONTE, Problema, TipoVeiculo, melhor_solucao, verificar
 
 PASTA = Path(__file__).parent
 EXEMPLO = PASTA / "dados" / "exemplo_niteroi.csv"
@@ -32,14 +32,17 @@ EXEMPLO = PASTA / "dados" / "exemplo_niteroi.csv"
 # Cases reais: lojas de verdade de uma rede, com as coordenadas publicadas pela
 # própria rede (dispensam a geocodificação) e uma frota coerente com o caso.
 # Para incluir outro case, basta um CSV no mesmo formato e uma entrada aqui.
+# Todo case traz ao menos dois tipos de veículo, para mostrar a frota mista.
 CASES = {
     "bobs": {
         "botao": "🍔 Case real: Bob's (40 lojas)",
         "arquivo": PASTA / "dados" / "case_bobs.csv",
-        "frota": {"Tipo": "Caminhão refrigerado", "Capacidade": 250, "Quantidade": 6,
-                  "Custo fixo (R$)": 150.0, "Custo por km (R$)": 2.00,
-                  "Custo por hora (R$)": 35.0, "Início da jornada": "06:00",
-                  "Fim da jornada": "16:00"},
+        "frota": [
+            {"Tipo": "Caminhão refrigerado", "Capacidade": 250, "Quantidade": 4,
+             "Custo fixo (R$)": 150.0, "Custo por km (R$)": 2.00, "Custo por hora (R$)": 35.0},
+            {"Tipo": "Van refrigerada", "Capacidade": 120, "Quantidade": 4,
+             "Custo fixo (R$)": 90.0, "Custo por km (R$)": 1.20, "Custo por hora (R$)": 30.0},
+        ],
         "descricao": """
 **Case real — abastecimento das lojas Bob's no Leste Fluminense e no Rio.**
 Um distribuidor em Niterói entrega insumos (congelados, pães, embalagens) às
@@ -53,14 +56,19 @@ Tijuca, Leopoldina e Galeão).
   a demanda de cada loja (caixas, pelo formato: loja de rua 40, drive-thru 50,
   praça de alimentação 35, loja em posto 20, quiosque 10) e o tempo de descarga
   (20 min nas lojas, 10 min nos quiosques).
-- **Frota sugerida**: 6 caminhões refrigerados de 250 caixas, das 06:00 às 16:00.
+- **Frota sugerida**: dois tipos — 4 caminhões refrigerados de 250 caixas e
+  4 vans refrigeradas de 120 caixas. O app escolhe quantos de cada usar.
 """,
     },
 }
 
 COLUNAS_PONTOS = ["Endereço", "Demanda", "Depósito", "Atendimento (min)"]
 COLUNAS_FROTA = ["Tipo", "Capacidade", "Quantidade", "Custo fixo (R$)", "Custo por km (R$)",
-                 "Custo por hora (R$)", "Depósito", "Início da jornada", "Fim da jornada"]
+                 "Custo por hora (R$)", "Depósito"]
+
+# A interface não pede horário de trabalho: todo veículo sai às 08:00 (só para
+# os horários de chegada mostrados fazerem sentido) e não tem hora para voltar.
+SAIDA = 8 * 60.0
 
 st.set_page_config(page_title="Roteirizador CVRP — UFF", page_icon="🚚", layout="wide")
 
@@ -68,22 +76,6 @@ st.set_page_config(page_title="Roteirizador CVRP — UFF", page_icon="🚚", lay
 # ---------------------------------------------------------------------------
 # Utilidades
 # ---------------------------------------------------------------------------
-
-def minutos(texto) -> float | None:
-    """'08:30' -> 510. Vazio -> None. Aceita também '8h30' e '8'."""
-    if texto is None or (isinstance(texto, float) and np.isnan(texto)):
-        return None
-    texto = str(texto).strip().lower().replace("h", ":")
-    if not texto:
-        return None
-    if ":" not in texto:
-        texto += ":00"
-    hora, _, minuto = texto.partition(":")
-    try:
-        return int(hora) * 60 + int(minuto or 0)
-    except ValueError:
-        return None
-
 
 def hora(m: float) -> str:
     m = int(round(m))
@@ -150,15 +142,13 @@ def frota_padrao(depositos: list[str]) -> pd.DataFrame:
     primeiro = depositos[0] if depositos else ""
     return pd.DataFrame([
         {"Tipo": "Van", "Capacidade": 300, "Quantidade": 3, "Custo fixo (R$)": 80.0,
-         "Custo por km (R$)": 1.20, "Custo por hora (R$)": 25.0, "Depósito": primeiro,
-         "Início da jornada": "07:00", "Fim da jornada": "19:00"},
+         "Custo por km (R$)": 1.20, "Custo por hora (R$)": 25.0, "Depósito": primeiro},
         # Cadastrado com quantidade 0: mostra a frota heterogênea sem que ela
         # entre no cálculo padrão. Com tipos de custo fixo diferente o
         # VRPSolverEasy (com o solver livre CLP) raramente prova o ótimo em
         # menos de um minuto; com um tipo só, prova em ~1 s.
         {"Tipo": "Caminhão 3/4", "Capacidade": 600, "Quantidade": 0, "Custo fixo (R$)": 150.0,
-         "Custo por km (R$)": 2.00, "Custo por hora (R$)": 35.0, "Depósito": primeiro,
-         "Início da jornada": "07:00", "Fim da jornada": "19:00"},
+         "Custo por km (R$)": 2.00, "Custo por hora (R$)": 35.0, "Depósito": primeiro},
     ])
 
 
@@ -233,7 +223,8 @@ def carregar_case(nome: str):
     st.session_state.case = nome
     st.session_state.locais = [local_conhecido(e) for e in pontos["Endereço"]]
     deposito = pontos.loc[pontos["Depósito"], "Endereço"].iloc[0]
-    st.session_state.frota = pd.DataFrame([{**case["frota"], "Depósito": deposito}])[COLUNAS_FROTA]
+    st.session_state.frota = pd.DataFrame([{**v, "Depósito": deposito}
+                                           for v in case["frota"]])[COLUNAS_FROTA]
     # Os endereços do case já dizem a cidade.
     st.session_state.cidade = st.session_state.cidade_escolha = SEM_CIDADE
 
@@ -499,8 +490,8 @@ def montar_problema(frota: pd.DataFrame, retornar: bool, objetivo: str = "distan
             custo_km=float(linha["Custo por km (R$)"] or 0),
             custo_hora=float(linha["Custo por hora (R$)"] or 0),
             deposito=nome_para_indice.get(linha["Depósito"], 0),
-            jornada_ini=minutos(linha["Início da jornada"]) or 0.0,
-            jornada_fim=minutos(linha["Fim da jornada"]) or HORIZONTE,
+            jornada_ini=SAIDA,
+            jornada_fim=HORIZONTE,
         ))
     tipos = [t for t in tipos if t.quantidade > 0 and t.capacidade > 0]
 
@@ -524,9 +515,6 @@ def diagnostico(p: Problema) -> list[str]:
         if p.dem[c] > maior:
             erros.append(f"'{p.nomes[c]}' pede {p.dem[c]} unidades, mais que o maior veículo "
                          f"({maior}).")
-        elif all(avaliar_rota(p, k, [c]) is None for k in range(len(p.tipos))):
-            erros.append(f"Nenhum veículo consegue atender '{p.nomes[c]}' sozinho dentro da "
-                         "jornada. Aumente o horário de fim da jornada.")
     return erros
 
 
@@ -543,7 +531,6 @@ Quantidade 3. Dois modelos diferentes = duas linhas.
 | **Custo por km** | Combustível, pneu, manutenção | R$ 1,20 |
 | **Custo por hora** | Hora do motorista, sobre o tempo dirigindo | R$ 25 |
 | **Depósito** | De onde o veículo sai (e para onde volta) | o ponto marcado como depósito |
-| **Início / Fim da jornada** | Horário em que o veículo pode rodar (HH:MM) | 07:00 e 19:00 |
 
 **Os custos só contam no objetivo "Menor custo em R$"**. No CVRP clássico
 (menor distância) o app ignora as três colunas de custo e minimiza os km.
@@ -649,10 +636,6 @@ def etapa_frota():
                 help="Por hora dirigindo: salário do motorista."),
             "Depósito": st.column_config.SelectboxColumn(options=nomes_depositos, required=True,
                 help="De onde o veículo sai e para onde volta."),
-            "Início da jornada": st.column_config.TextColumn(
-                help="A partir de que horas o veículo pode sair (HH:MM, ex.: 07:00)."),
-            "Fim da jornada": st.column_config.TextColumn(
-                help="Até que horas o veículo precisa terminar a rota (HH:MM, ex.: 19:00)."),
         })
     st.session_state.frota = frota
 
@@ -775,6 +758,8 @@ def etapa_rotas():
     with coluna_mapa:
         st_folium(mapa.desenhar(p, sol, coords, enderecos, linhas), height=620,
                   width="stretch", returned_objects=[])
+        st.caption("Horários estimados supondo que todos os veículos saem do depósito às "
+                   f"{hora(SAIDA)}, sem hora para voltar.")
     with coluna_lista:
         links = exportar.links_google_maps(p, sol, coords)
         for k, x in enumerate(sol.rotas):

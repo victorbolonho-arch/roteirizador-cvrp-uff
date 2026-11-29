@@ -8,7 +8,7 @@ Aplicativo web que transforma uma lista de **endereços** e uma **frota** num
 
 ```
 Etapa 1  endereços  →  coordenadas  →  distâncias e tempos pelas ruas
-Etapa 2  objetivo (CVRP clássico ou custo) e frota: capacidade, quantidade, depósito, jornada
+Etapa 2  objetivo (CVRP clássico ou custo) e frota: capacidade, quantidade, depósito
 Etapa 3  GRASP + VRPSolverEasy  →  rotas no mapa, ordem de visita, Excel, JSON, Google Maps
 ```
 
@@ -24,8 +24,8 @@ Etapa 3  GRASP + VRPSolverEasy  →  rotas no mapa, ordem de visita, Excel, JSON
 | Geocodificação | automática | automática **com conferência no mapa e correção manual** das coordenadas; serviço de reserva |
 | Distâncias | — | **pelas ruas** (OSRM), em km e minutos, **assimétricas** (mão única) |
 | Objetivo | distância | **menor distância (CVRP clássico)**, padrão, ou, como extensão, **menor custo em R$** |
-| Frota | um tipo, custo por km | vários tipos, **custo fixo + por km + por hora**, cada um com seu depósito e **jornada** |
-| Restrições | capacidade | capacidade, tempo de parada em cada cliente, **jornada** dos veículos, rota aberta |
+| Frota | um tipo, custo por km | vários tipos, **custo fixo + por km + por hora**, cada um com seu depósito |
+| Restrições | capacidade | capacidade, tempo de parada em cada cliente, rota aberta |
 | Algoritmo | VRPSolverEasy | **GRASP (trabalho 4) + VRPSolverEasy**: a heurística dá a solução de partida e o solver melhora ou **prova a otimalidade** |
 | Qualidade da resposta | status | status, **limitante inferior e gap** quando não fecha o ótimo |
 | Resultado | mapa | mapa por ruas com **paradas numeradas** e camadas por veículo; horário de chegada em cada parada; ocupação |
@@ -69,10 +69,13 @@ Sul, Tijuca, Leopoldina, Galeão).
   pelo formato da loja: rua 40, drive-thru 50, praça de alimentação 35, loja
   em posto 20, quiosque 10) e o tempo de descarga (20 min nas lojas, 10 nos
   quiosques).
-- **Frota sugerida**: 6 caminhões refrigerados de 250 caixas, das 06:00 às 16:00.
+- **Frota sugerida**, com dois tipos de veículo: 4 caminhões refrigerados de
+  250 caixas e 4 vans refrigeradas de 120 caixas. Todo case traz ao menos dois
+  tipos, e o app escolhe quantos de cada usar.
 
-Resultado: **5 rotas, 412,0 km, ótimo provado pelo VRPSolverEasy em cerca de
-7 s** (o GRASP sozinho dá 414,8 km). Escolhemos o Bob's porque é a rede que
+Resultado: **5 rotas (4 caminhões e 1 van), 412,0 km, ótimo provado pelo
+VRPSolverEasy em cerca de 12 s** — o GRASP sozinho dá 449 km, então aqui o
+método exato melhora a heurística em 8%. Escolhemos o Bob's porque é a rede que
 publica a lista de lojas com coordenadas; o localizador do McDonald's bloqueia
 acesso automatizado, e o OpenStreetMap tem só 17 McDonald's na região. Para
 incluir outro case basta um CSV no formato de `dados/case_bobs.csv` (com as
@@ -187,13 +190,15 @@ assimétrica tanto no solver (arcos direcionados) quanto no GRASP. A linha reta
 corrigida (× 1,4) fica só como reserva, caso o serviço esteja fora do ar — e o
 app avisa quando isso acontece.
 
-### Sem horário de atendimento na interface
+### Sem horários na interface
 
 O motor (`modelo.py`, GRASP e a modelagem no VRPSolverEasy) trata janelas de
 horário por cliente, e isso é conferido contra força bruta em `validar.py`.
 Mas a opção foi retirada da interface: não é exigida no trabalho e deixava o
-preenchimento dos pontos mais trabalhoso. Os veículos continuam respeitando a
-**jornada** cadastrada na frota.
+preenchimento dos pontos mais trabalhoso. Pelo mesmo motivo a frota não pede
+início e fim de jornada: todo veículo sai às 08:00 (só para os horários de
+chegada mostrados fazerem sentido) e não tem hora para voltar. A jornada
+continua no motor e no JSON da instância.
 
 ### Geocodificação que confere a rua
 

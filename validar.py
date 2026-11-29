@@ -348,8 +348,10 @@ def testar_app():
     checar(all(-23.0 < l.lat < -22.5 and -43.3 < l.lon < -42.6 for l in locais),
            "case Bob's: todas as lojas no Leste Fluminense ou no Rio")
     [b for b in at.button if "Confirmar pontos" in b.label][0].click().run()
-    checar(not at.exception and int(at.session_state.frota["Quantidade"].sum()) == 6,
-           "case Bob's: a etapa 2 abre com a frota sugerida (6 caminhões refrigerados)")
+    frota = at.session_state.frota
+    checar(not at.exception and len(frota) >= 2 and (frota["Quantidade"] > 0).sum() >= 2,
+           "case Bob's: a etapa 2 abre com a frota sugerida, com dois tipos de veículo")
+    checar("Início da jornada" not in frota.columns, "a frota não pede início/fim de jornada")
     [b for b in at.button if "Calcular rotas" in b.label][0].click().run()
     checar(not at.exception and any("ótima" in s.value.lower() for s in at.success),
            f"case Bob's: 40 lojas com ótimo provado ({at.metric[0].value})")
