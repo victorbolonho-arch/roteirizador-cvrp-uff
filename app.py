@@ -1,5 +1,5 @@
 """
-Roteirizador CVRP — trabalho final de Tópicos Especiais (UFF).
+Rota Certa — roteirizador CVRP, trabalho final de Tópicos Especiais (UFF).
 Victor Balieiro e Fabiano Lucas.
 
     Etapa 1  pontos: endereços -> coordenadas -> matriz de distâncias pelas ruas
@@ -70,7 +70,7 @@ COLUNAS_FROTA = ["Tipo", "Capacidade", "Quantidade", "Custo fixo (R$)", "Custo p
 # os horários de chegada mostrados fazerem sentido) e não tem hora para voltar.
 SAIDA = 8 * 60.0
 
-st.set_page_config(page_title="Roteirizador CVRP — UFF", page_icon="🚚", layout="wide")
+st.set_page_config(page_title="Rota Certa — roteirização com ótimo provado", page_icon="🚚", layout="wide")
 
 
 # ---------------------------------------------------------------------------
@@ -273,8 +273,8 @@ def ajuda(texto: str):
 # ---------------------------------------------------------------------------
 
 with st.sidebar:
-    st.markdown("### 🚚 Roteirizador CVRP")
-    st.caption("Tópicos Especiais · UFF  \nVictor Balieiro e Fabiano Lucas")
+    st.markdown("### 🚚 Rota Certa")
+    st.caption("Roteirização com ótimo provado  \nTópicos Especiais · UFF · Victor Balieiro e Fabiano Lucas")
 
     for k, nome in enumerate(NOMES_ETAPAS, start=1):
         atual = k == st.session_state.etapa

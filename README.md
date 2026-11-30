@@ -1,6 +1,6 @@
-# Roteirizador CVRP
+# Rota Certa — roteirização com ótimo provado
 
-Trabalho final de Tópicos Especiais — Prof. Eduardo Rocha (UFF).
+Roteirizador CVRP — trabalho final de Tópicos Especiais, Prof. Eduardo Rocha (UFF).
 Victor Balieiro e Fabiano Lucas.
 
 Aplicativo web que transforma uma lista de **endereços** e uma **frota** num
